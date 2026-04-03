@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Account | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="delete-layout">
+    <form method="post" class="card delete-card stack-form">
+        {% csrf_token %}
+        <p class="eyebrow">Delete account</p>
+        <h1>Delete your account permanently?</h1>
+        <p class="lede">This will remove your profile, your memories, and all uploaded images for this account. This action cannot be undone.</p>
+        {% if form.non_field_errors %}
+            <div class="flash flash-error">{{ form.non_field_errors|join:", " }}</div>
+        {% endif %}
+        {% for field in form %}
+            <div class="field-group">
+                <label class="checkbox-field" for="{{ field.id_for_label }}">
+                    {{ field }}
+                    <span>{{ field.label }}</span>
+                </label>
+                {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="button button-danger">Delete my account</button>
+            <a class="button button-ghost" href="{% url 'timeline:account-detail' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

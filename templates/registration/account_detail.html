@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Account Details | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="form-layout">
+    <div class="hero-panel">
+        <p class="eyebrow">Your account</p>
+        <h1>Manage your profile, picture, and login details.</h1>
+        <p class="lede">Update the information shown around your timeline and keep your account secure.</p>
+        <div class="account-summary card">
+            <div class="account-summary-head">
+                <span class="profile-avatar profile-avatar-large">
+                    {% if request.user.profile_image_url %}
+                        <img src="{{ request.user.profile_image_url }}" alt="{{ request.user.display_name }}">
+                    {% else %}
+                        <span>{{ request.user.avatar_initials }}</span>
+                    {% endif %}
+                </span>
+                <div>
+                    <h2>{{ request.user.display_name }}</h2>
+                    <p class="muted">{{ request.user.email }}</p>
+                </div>
+            </div>
+            <p class="muted">Use this page to update your personal details, change your password, or permanently delete your account.</p>
+        </div>
+    </div>
+
+    <div class="stack-form">
+        <form method="post" enctype="multipart/form-data" class="card stack-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="flash flash-error">{{ form.non_field_errors|join:", " }}</div>
+            {% endif %}
+            {% for field in form %}
+                <div class="field-group">
+                    {% if field.name == "remove_profile_image" %}
+                        <label class="checkbox-field" for="{{ field.id_for_label }}">
+                            {{ field }}
+                            <span>{{ field.label }}</span>
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            <div class="form-actions">
+                <button type="submit" class="button">Save account details</button>
+                <a class="button button-ghost" href="{% url 'timeline:dashboard' %}">Back to dashboard</a>
+            </div>
+        </form>
+
+        <section class="card account-actions-card">
+            <div class="stack-form">
+                <div>
+                    <p class="eyebrow">Security</p>
+                    <h2>Change your password</h2>
+                    <p class="muted">Update your password any time without leaving your current session.</p>
+                </div>
+                <a class="button button-soft" href="{% url 'timeline:account-password' %}">Change password</a>
+            </div>
+        </section>
+
+        <section class="card account-actions-card danger-card">
+            <div class="stack-form">
+                <div>
+                    <p class="eyebrow">Permanent action</p>
+                    <h2>Delete your account</h2>
+                    <p class="muted">This permanently removes your account, memories, and uploaded images.</p>
+                </div>
+                <a class="button button-danger" href="{% url 'timeline:account-delete' %}">Delete account</a>
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+<article class="card timeline-card {% if compact %}timeline-card-compact{% endif %}">
+    <div class="timeline-head">
+        <div>
+            <p class="card-date">{{ event.display_event_date }}</p>
+            <h3><a href="{% url 'timeline:event-detail' event.pk %}">{{ event.title }}</a></h3>
+        </div>
+        <span class="pill">{{ event.get_mood_display }}</span>
+    </div>
+    <p class="card-category">{{ event.get_category_display }}</p>
+    {% if event.description %}
+        <p class="card-copy">{{ event.description|truncatechars:140 }}</p>
+    {% else %}
+        <p class="card-copy muted">No description added.</p>
+    {% endif %}
+    {% if event.image_url and not compact %}
+        <img class="card-image" src="{{ event.image_url }}" alt="{{ event.title }}">
+    {% elif not compact %}
+        <div class="card-image-placeholder">
+            <span>No photo</span>
+        </div>
+    {% endif %}
+</article>

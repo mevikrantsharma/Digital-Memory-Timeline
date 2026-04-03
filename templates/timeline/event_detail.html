@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<article class="detail-layout">
+    <section class="card detail-main">
+        <div class="detail-meta">
+            <span class="pill">{{ event.get_category_display }}</span>
+            <span class="pill">{{ event.get_mood_display }}</span>
+            <span class="pill">{{ event.display_event_date }}</span>
+        </div>
+        <h1>{{ event.title }}</h1>
+        {% if event.description %}
+            <p class="detail-description">{{ event.description|linebreaksbr }}</p>
+        {% else %}
+            <p class="empty-state">No extra notes were added for this memory.</p>
+        {% endif %}
+        <div class="detail-actions">
+            <a class="button" href="{% url 'timeline:event-update' event.pk %}">Edit</a>
+            <a class="button button-ghost" href="{% url 'timeline:event-delete' event.pk %}">Delete</a>
+            <a class="button button-soft" href="{% url 'timeline:event-list' %}">Back to timeline</a>
+        </div>
+    </section>
+    <aside class="card detail-side">
+        {% if event.image_url %}
+            <img src="{{ event.image_url }}" alt="{{ event.title }}" class="detail-image">
+        {% else %}
+            <div class="image-placeholder">
+                <strong>No image attached</strong>
+                <span>Add or update this memory with a photo to make the moment easier to revisit later.</span>
+            </div>
+        {% endif %}
+    </aside>
+</article>
+{% endblock %}

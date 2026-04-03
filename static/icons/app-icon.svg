@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Digital Memory Timeline icon</title>
+  <desc id="desc">A rounded tile with a timeline path and a memory spark.</desc>
+  <rect width="512" height="512" rx="120" fill="#f6efe5"/>
+  <rect x="64" y="64" width="384" height="384" rx="104" fill="#bd5d38"/>
+  <path d="M136 312c44-84 96-126 156-126 38 0 71 18 102 56" fill="none" stroke="#fffaf4" stroke-linecap="round" stroke-linejoin="round" stroke-width="26"/>
+  <circle cx="160" cy="310" r="26" fill="#fffaf4"/>
+  <circle cx="256" cy="210" r="26" fill="#fffaf4"/>
+  <circle cx="358" cy="244" r="26" fill="#fffaf4"/>
+  <path d="M330 138l14 30 32 5-23 22 6 32-29-16-29 16 6-32-23-22 32-5 14-30z" fill="#385f71"/>
+</svg>

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Timeline | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="dashboard-hero compact-hero">
+    <div>
+        <p class="eyebrow">Chronological timeline</p>
+        <h1>Your memories, ordered into a clear life story.</h1>
+    </div>
+    <a class="button" href="{% url 'timeline:event-create' %}">Add memory</a>
+</section>
+
+<section class="card filter-card">
+    <form method="get" class="filter-grid">
+        <div class="field-group">
+            <label for="id_q">Search</label>
+            <input id="id_q" type="text" name="q" value="{{ filters.q }}" placeholder="Search titles and notes">
+        </div>
+        <div class="field-group">
+            <label for="id_category">Category</label>
+            <select id="id_category" name="category">
+                <option value="">All categories</option>
+                {% for value, label in categories.choices %}
+                    <option value="{{ value }}" {% if filters.category == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field-group">
+            <label for="id_mood">Mood</label>
+            <select id="id_mood" name="mood">
+                <option value="">All moods</option>
+                {% for value, label in moods.choices %}
+                    <option value="{{ value }}" {% if filters.mood == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field-group">
+            <label for="id_year_from">Year from</label>
+            <input id="id_year_from" type="number" name="year_from" value="{{ filters.year_from }}" placeholder="2015">
+        </div>
+        <div class="field-group">
+            <label for="id_year_to">Year to</label>
+            <input id="id_year_to" type="number" name="year_to" value="{{ filters.year_to }}" placeholder="2026">
+        </div>
+        <div class="field-group">
+            <label for="id_sort">Sort</label>
+            <select id="id_sort" name="sort">
+                <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Newest first</option>
+                <option value="oldest" {% if filters.sort == "oldest" %}selected{% endif %}>Oldest first</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="button">Apply filters</button>
+            <a class="button button-ghost" href="{% url 'timeline:event-list' %}">Reset</a>
+        </div>
+    </form>
+</section>
+
+<section class="section-heading">
+    <h2>{{ total_filtered }} memories found</h2>
+</section>
+
+{% if events %}
+    <section class="timeline-grid">
+        {% for event in events %}
+            {% include "timeline/partials/_event_card.html" with event=event %}
+        {% endfor %}
+    </section>
+    {% if is_paginated %}
+        <nav class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&category={{ filters.category }}&mood={{ filters.mood }}&year_from={{ filters.year_from }}&year_to={{ filters.year_to }}&sort={{ filters.sort }}">Previous</a>
+            {% endif %}
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&category={{ filters.category }}&mood={{ filters.mood }}&year_from={{ filters.year_from }}&year_to={{ filters.year_to }}&sort={{ filters.sort }}">Next</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% else %}
+    <section class="card empty-panel">
+        <h2>No memories match those filters.</h2>
+        <p>Try a broader search or add a new event to keep your timeline growing.</p>
+    </section>
+{% endif %}
+{% endblock %}

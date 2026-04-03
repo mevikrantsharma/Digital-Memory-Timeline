@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Offline | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="card offline-card">
+    <p class="eyebrow">Offline mode</p>
+    <h1>Your timeline app is offline right now.</h1>
+    <p class="lede">Previously opened pages can still work, but creating or editing memories needs an internet connection.</p>
+    <a class="button" href="{% url 'timeline:dashboard' %}">Try again</a>
+</section>
+{% endblock %}

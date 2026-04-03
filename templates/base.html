@@ -1,0 +1,96 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#bd5d38">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Memory Timeline">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>{% block title %}Digital Memory Timeline{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'icons/app-icon.svg' %}">
+    <link rel="apple-touch-icon" href="{% static 'icons/app-icon-192.svg' %}">
+    <link rel="manifest" href="{% url 'manifest' %}">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <script defer src="{% static 'js/charts.js' %}"></script>
+    <script defer src="{% static 'js/pwa.js' %}"></script>
+    <script defer src="{% static 'js/profile-menu.js' %}"></script>
+</head>
+<body>
+    {% with current_url=request.resolver_match.url_name %}
+    <div class="page-shell">
+        <header class="site-header {% if current_url == 'login' or current_url == 'register' %}site-header-auth{% endif %}">
+            <a class="brand-mark" href="{% url 'timeline:dashboard' %}">
+                <span class="brand-kicker">Life Tracking System</span>
+                <strong>Digital Memory Timeline</strong>
+                <span class="brand-copy">Private milestones, clear timelines, and reflective insights.</span>
+            </a>
+            {% if not request.user.is_authenticated and current_url != 'login' and current_url != 'register' %}
+            <nav class="site-nav site-nav-guest">
+                <a class="nav-link" href="{% url 'login' %}">Login</a>
+                <a class="button button-small" href="{% url 'register' %}">Create account</a>
+            </nav>
+            {% elif request.user.is_authenticated %}
+            <nav class="site-nav">
+                {% if request.user.is_authenticated %}
+                    <a class="nav-link" href="{% url 'timeline:dashboard' %}">Dashboard</a>
+                    <a class="nav-link" href="{% url 'timeline:event-list' %}">Timeline</a>
+                    <a class="button button-small" href="{% url 'timeline:event-create' %}">Add Memory</a>
+                    <div class="profile-menu" data-profile-menu>
+                        <button
+                            type="button"
+                            class="profile-trigger"
+                            aria-label="Open account menu"
+                            aria-expanded="false"
+                            aria-controls="profile-menu-panel">
+                            <span class="profile-avatar">
+                                {% if request.user.profile_image_url %}
+                                    <img src="{{ request.user.profile_image_url }}" alt="{{ request.user.display_name }}">
+                                {% else %}
+                                    <span>{{ request.user.avatar_initials }}</span>
+                                {% endif %}
+                            </span>
+                        </button>
+                        <div class="profile-dropdown" id="profile-menu-panel" hidden>
+                            <div class="profile-dropdown-head">
+                                <span class="profile-avatar profile-avatar-small">
+                                    {% if request.user.profile_image_url %}
+                                        <img src="{{ request.user.profile_image_url }}" alt="{{ request.user.display_name }}">
+                                    {% else %}
+                                        <span>{{ request.user.avatar_initials }}</span>
+                                    {% endif %}
+                                </span>
+                                <div class="profile-dropdown-copy">
+                                    <strong>{{ request.user.display_name }}</strong>
+                                    <span>{{ request.user.email }}</span>
+                                </div>
+                            </div>
+                            <a class="profile-dropdown-link" href="{% url 'timeline:account-detail' %}">Account details</a>
+                            <form method="post" action="{% url 'logout' %}" class="profile-dropdown-form">
+                                {% csrf_token %}
+                                <button type="submit" class="profile-dropdown-button">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+            </nav>
+            {% endif %}
+        </header>
+
+        {% if messages %}
+            <section class="flash-stack">
+                {% for message in messages %}
+                    <div class="flash flash-{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        <main class="content-shell">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% endwith %}
+</body>
+</html>

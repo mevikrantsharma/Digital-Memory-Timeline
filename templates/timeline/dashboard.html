@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="dashboard-hero">
+    <div>
+        <p class="eyebrow">Your reflective dashboard</p>
+        <h1>{{ request.user.display_name }}, see your journey in sequence, not in fragments.</h1>
+        <p class="lede">Track meaningful moments, study the patterns behind them, and keep your memories organized by time.</p>
+    </div>
+    <div class="hero-actions">
+        <a class="button" href="{% url 'timeline:event-create' %}">Add a new memory</a>
+        <p class="hero-note">Each memory stays private to your account and appears in chronological order.</p>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="card stat-card">
+        <span>Total memories</span>
+        <strong>{{ total_events }}</strong>
+    </article>
+    <article class="card stat-card">
+        <span>Latest milestone</span>
+        <strong>{% if latest_event %}{{ latest_event.title }}{% else %}No memories yet{% endif %}</strong>
+    </article>
+    <article class="card stat-card">
+        <span>Categories captured</span>
+        <strong>{{ category_breakdown|length }}</strong>
+    </article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="card">
+        <div class="section-heading">
+            <h2>Recent memories</h2>
+            <a href="{% url 'timeline:event-list' %}">View full timeline</a>
+        </div>
+        {% if recent_events %}
+            <div class="timeline-stack">
+                {% for event in recent_events %}
+                    {% include "timeline/partials/_event_card.html" with event=event compact=True %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty-state">Your timeline is empty. Add your first memory to start building the story.</p>
+        {% endif %}
+    </article>
+
+    <article class="card chart-card">
+        <div class="section-heading">
+            <h2>Mood distribution</h2>
+        </div>
+        <div class="chart-frame">
+            <div
+                class="chart"
+                data-chart-type="doughnut"
+                data-chart-title="Mood distribution"
+                data-chart-labels='{{ mood_chart_labels }}'
+                data-chart-values='{{ mood_chart_values }}'></div>
+        </div>
+    </article>
+
+    <article class="card chart-card">
+        <div class="section-heading">
+            <h2>Category distribution</h2>
+        </div>
+        <div class="chart-frame">
+            <div
+                class="chart"
+                data-chart-type="bar"
+                data-chart-title="Category distribution"
+                data-chart-labels='{{ category_chart_labels }}'
+                data-chart-values='{{ category_chart_values }}'></div>
+        </div>
+    </article>
+
+    <article class="card chart-card">
+        <div class="section-heading">
+            <h2>Memories over time</h2>
+        </div>
+        <div class="chart-frame">
+            <div
+                class="chart"
+                data-chart-type="line"
+                data-chart-title="Memories over time"
+                data-chart-labels='{{ yearly_chart_labels }}'
+                data-chart-values='{{ yearly_chart_values }}'></div>
+        </div>
+    </article>
+</section>
+{% endblock %}

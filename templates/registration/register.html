@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Register | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+    <div class="hero-panel">
+        <p class="eyebrow">Build your personal archive</p>
+        <h1>Start a private timeline of your life, growth, and memories.</h1>
+        <p class="lede">Capture the moments that changed you and make sense of them over time with a timeline built for reflection.</p>
+    </div>
+    <div class="card auth-card">
+        <h2>Create your account</h2>
+        <form method="post" class="stack-form">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="field-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small class="field-help">{{ field.help_text|safe }}</small>{% endif %}
+                    {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="button">Create account</button>
+        </form>
+        <p class="muted">Already have an account? <a href="{% url 'login' %}">Log in</a>.</p>
+    </div>
+</section>
+{% endblock %}

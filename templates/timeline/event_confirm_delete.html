@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Memory | Digital Memory Timeline{% endblock %}
+
+{% block content %}
+<section class="delete-layout">
+    <form method="post" class="card delete-card">
+        {% csrf_token %}
+        <p class="eyebrow">Delete memory</p>
+        <h1 class="delete-title">Remove "{{ event.title }}" from your timeline?</h1>
+        <p class="delete-copy">This action permanently removes the memory, attached image, and its place in your chronology.</p>
+        <div class="form-actions">
+            <button type="submit" class="button button-danger">Delete memory</button>
+            <a class="button button-ghost" href="{{ event.get_absolute_url }}">Go back</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
