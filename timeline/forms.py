@@ -5,11 +5,27 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
-from .models import Event
+from .models import Event, EventPhoto
 
 User = get_user_model()
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        single_file_clean = super().clean
+        if not data:
+            return []
+        if isinstance(data, (list, tuple)):
+            return [single_file_clean(item, initial) for item in data]
+        return [single_file_clean(data, initial)]
 
 
 class LoginForm(AuthenticationForm):
@@ -102,6 +118,11 @@ class DeleteAccountForm(forms.Form):
 
 
 class EventForm(forms.ModelForm):
+    images = MultipleFileField(
+        required=False,
+        label="Photos",
+        help_text="Choose one or more photos for this memory.",
+    )
     year = forms.IntegerField(
         min_value=1900,
         max_value=date.today().year,
@@ -113,7 +134,7 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ("title", "description", "date_precision", "category", "mood", "image")
+        fields = ("title", "description", "date_precision", "category", "mood")
         widgets = {
             "description": forms.Textarea(
                 attrs={"rows": 5, "placeholder": "Add the story behind this memory..."}
@@ -135,7 +156,7 @@ class EventForm(forms.ModelForm):
                 "day",
                 "category",
                 "mood",
-                "image",
+                "images",
             ]
         )
         if self.instance and self.instance.pk:
@@ -150,16 +171,16 @@ class EventForm(forms.ModelForm):
         self.fields["month"].help_text = "Required for month and day precision."
         self.fields["day"].help_text = "Required only for day precision."
 
-    def clean_image(self):
-        image = self.cleaned_data.get("image")
-        if image:
+    def clean_images(self):
+        images = self.cleaned_data.get("images", [])
+        for image in images:
             image_size = getattr(image, "size", None)
             if image_size is not None and image_size > MAX_IMAGE_SIZE:
-                raise ValidationError("Image size must be 5 MB or less.")
+                raise ValidationError("Each image must be 5 MB or less.")
             content_type = getattr(image, "content_type", "")
             if content_type and not content_type.startswith("image/"):
                 raise ValidationError("Only image uploads are allowed.")
-        return image
+        return images
 
     def clean(self):
         cleaned_data = super().clean()
@@ -199,3 +220,15 @@ class EventForm(forms.ModelForm):
         if commit:
             instance.save()
         return instance
+
+    def save_uploaded_images(self, event: Event) -> None:
+        images = list(self.cleaned_data.get("images", []))
+        if not images:
+            return
+
+        if not event.image:
+            event.image = images.pop(0)
+            event.save()
+
+        for image in images:
+            EventPhoto.objects.create(event=event, image=image)

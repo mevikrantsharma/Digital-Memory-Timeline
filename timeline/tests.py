@@ -13,7 +13,7 @@ from PIL import Image
 from digital_memory_timeline.config import build_configuration_error, collect_runtime_env
 
 from .forms import EventForm, ProfileForm
-from .models import Event
+from .models import Event, EventPhoto
 from .management.commands.audit_event_images import (
     classify_image_reference,
     legacy_public_id_candidates,
@@ -22,12 +22,12 @@ from .management.commands.audit_event_images import (
 User = get_user_model()
 
 
-def create_test_image():
+def create_test_image(name="memory.png"):
     file_obj = BytesIO()
     image = Image.new("RGB", (50, 50), color="navy")
     image.save(file_obj, "PNG")
     file_obj.seek(0)
-    return SimpleUploadedFile("memory.png", file_obj.read(), content_type="image/png")
+    return SimpleUploadedFile(name, file_obj.read(), content_type="image/png")
 
 
 class EventModelTests(TestCase):
@@ -134,6 +134,25 @@ class EventModelTests(TestCase):
             mock_url.side_effect = ValueError("url unavailable")
             self.assertEqual(event.image_url, "")
 
+    def test_image_url_falls_back_to_first_extra_photo(self):
+        event = Event.objects.create(
+            user=self.user,
+            title="Gallery Image",
+            description="",
+            event_date=date(2024, 5, 14),
+            date_precision=Event.DatePrecision.DAY,
+            category=Event.Category.CAREER,
+            mood=Event.Mood.HAPPY,
+        )
+        extra_photo = EventPhoto.objects.create(event=event, image=create_test_image("extra.png"))
+
+        with patch.object(type(extra_photo.image), "url", new_callable=PropertyMock) as mock_url:
+            mock_url.return_value = "https://res.cloudinary.com/demo/image/upload/v123/timeline_images/extra.png"
+            self.assertEqual(
+                event.image_url,
+                "https://res.cloudinary.com/demo/image/upload/v123/timeline_images/extra.png",
+            )
+
     def test_delete_removes_stored_image_from_storage(self):
         event = Event.objects.create(
             user=self.user,
@@ -208,12 +227,29 @@ class EventModelTests(TestCase):
             category=Event.Category.CAREER,
             mood=Event.Mood.HAPPY,
         )
-        event.image.name = "timeline_images/sample.png"
+        Event.objects.filter(pk=event.pk).update(image="timeline_images/sample.png")
 
-        with patch.object(event.image.storage, "delete") as mock_delete:
+        with patch("timeline.models.Event._delete_stored_image") as mock_delete:
             self.user.delete()
 
         mock_delete.assert_called_once_with("timeline_images/sample.png")
+
+    def test_event_delete_removes_extra_photo_images(self):
+        event = Event.objects.create(
+            user=self.user,
+            title="Gallery Event",
+            description="",
+            event_date=date(2024, 5, 14),
+            date_precision=Event.DatePrecision.DAY,
+            category=Event.Category.CAREER,
+            mood=Event.Mood.HAPPY,
+        )
+        extra_photo = EventPhoto.objects.create(event=event, image=create_test_image("gallery.png"))
+
+        with patch.object(extra_photo.image.storage, "delete") as mock_delete:
+            event.delete()
+
+        mock_delete.assert_called_once()
 
 
 class EventImageAuditCommandTests(TestCase):
@@ -307,7 +343,7 @@ class EventFormTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("month", form.errors)
 
-    def test_day_precision_accepts_image_upload(self):
+    def test_day_precision_accepts_multiple_image_uploads(self):
         form = EventForm(
             data={
                 "title": "Promotion",
@@ -319,7 +355,7 @@ class EventFormTests(TestCase):
                 "category": Event.Category.CAREER,
                 "mood": Event.Mood.HAPPY,
             },
-            files={"image": create_test_image()},
+            files={"images": [create_test_image("one.png"), create_test_image("two.png")]},
         )
         self.assertTrue(form.is_valid(), form.errors)
 
@@ -362,6 +398,32 @@ class EventFormTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("email", form.errors)
+
+    def test_save_uploaded_images_sets_primary_and_extra_photos(self):
+        form = EventForm(
+            data={
+                "title": "Trip",
+                "description": "Memories",
+                "date_precision": Event.DatePrecision.DAY,
+                "year": 2024,
+                "month": 5,
+                "day": 14,
+                "category": Event.Category.TRAVEL,
+                "mood": Event.Mood.HAPPY,
+            },
+            files={"images": [create_test_image("cover.png"), create_test_image("extra.png")]},
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+        event = form.save(commit=False)
+        event.user = User.objects.create_user(email="trip@example.com", password="Secret123!")
+        event.save()
+        form.save_uploaded_images(event)
+        event.refresh_from_db()
+
+        self.assertTrue(event.image.name)
+        self.assertEqual(event.photos.count(), 1)
 
 
 class RuntimeConfigTests(SimpleTestCase):
@@ -568,6 +630,30 @@ class TimelineViewTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "Harsh")
         self.assertEqual(self.user.last_name, "Gupta")
+
+    def test_event_detail_shows_all_uploaded_photos(self):
+        self.client.login(email="user@example.com", password="Secret123!")
+        EventPhoto.objects.create(event=self.event, image=create_test_image("extra-1.png"))
+        EventPhoto.objects.create(event=self.event, image=create_test_image("extra-2.png"))
+        response = self.client.get(reverse("timeline:event-detail", kwargs={"pk": self.event.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="photo-grid"')
+
+    def test_event_create_page_includes_upload_progress_ui(self):
+        self.client.login(email="user@example.com", password="Secret123!")
+        response = self.client.get(reverse("timeline:event-create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-upload-progress-form')
+        self.assertContains(response, 'data-upload-progress')
+        self.assertContains(response, '/static/js/memory-upload.js')
+
+    def test_event_edit_page_does_not_include_upload_progress_ui(self):
+        self.client.login(email="user@example.com", password="Secret123!")
+        response = self.client.get(reverse("timeline:event-update", kwargs={"pk": self.event.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'data-upload-progress-form')
+        self.assertNotContains(response, 'data-upload-progress')
+        self.assertNotContains(response, '/static/js/memory-upload.js')
 
     def test_password_change_updates_existing_password(self):
         self.client.login(email="user@example.com", password="Secret123!")

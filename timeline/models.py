@@ -163,12 +163,25 @@ class Event(models.Model):
     @property
     def image_url(self) -> str:
         if not self.image:
-            return ""
+            first_extra_photo = self.photos.order_by("created_at", "pk").first()
+            return first_extra_photo.image_url if first_extra_photo else ""
 
         try:
             return self.image.url
         except Exception:
             return ""
+
+    @property
+    def gallery_image_urls(self) -> list[str]:
+        urls: list[str] = []
+        primary_url = self.image_url
+        if primary_url:
+            urls.append(primary_url)
+        for photo in self.photos.order_by("created_at", "pk"):
+            photo_url = photo.image_url
+            if photo_url and photo_url not in urls:
+                urls.append(photo_url)
+        return urls
 
     def _delete_stored_image(self, image_name: str) -> None:
         if not image_name:
@@ -197,8 +210,51 @@ class Event(models.Model):
 
     def delete(self, *args, **kwargs):
         image_name = getattr(self.image, "name", "") or ""
+        related_photos = list(self.photos.all())
+        for photo in related_photos:
+            photo.delete()
         super().delete(*args, **kwargs)
         self._delete_stored_image(image_name)
 
     def get_absolute_url(self):
         return reverse("timeline:event-detail", kwargs={"pk": self.pk})
+
+
+class EventPhoto(models.Model):
+    event = models.ForeignKey(
+        "timeline.Event",
+        on_delete=models.CASCADE,
+        related_name="photos",
+    )
+    image = models.ImageField(upload_to="timeline_images/")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self) -> str:
+        return f"Photo for {self.event.title}"
+
+    @property
+    def image_url(self) -> str:
+        try:
+            return self.image.url
+        except Exception:
+            return ""
+
+    def _delete_stored_image(self, image_name: str) -> None:
+        if not image_name:
+            return
+
+        try:
+            self.image.storage.delete(image_name)
+        except Exception:
+            logger.warning(
+                "Failed to delete stored event photo image.",
+                extra={"event_photo_id": self.pk, "image_name": image_name},
+            )
+
+    def delete(self, *args, **kwargs):
+        image_name = getattr(self.image, "name", "") or ""
+        super().delete(*args, **kwargs)
+        self._delete_stored_image(image_name)

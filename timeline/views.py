@@ -115,7 +115,7 @@ class AccountDeleteView(LoginRequiredMixin, FormView):
 
 class UserEventQuerysetMixin(LoginRequiredMixin):
     def get_queryset(self):
-        return Event.objects.filter(user=self.request.user)
+        return Event.objects.filter(user=self.request.user).prefetch_related("photos")
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):
@@ -220,9 +220,12 @@ class EventCreateView(LoginRequiredMixin, CreateView):
     template_name = "timeline/event_form.html"
 
     def form_valid(self, form):
-        form.instance.user = self.request.user
+        self.object = form.save(commit=False)
+        self.object.user = self.request.user
+        self.object.save()
+        form.save_uploaded_images(self.object)
         messages.success(self.request, "Memory added to your timeline.")
-        return super().form_valid(form)
+        return redirect(self.object)
 
 
 class EventUpdateView(UserEventQuerysetMixin, UpdateView):
@@ -232,8 +235,10 @@ class EventUpdateView(UserEventQuerysetMixin, UpdateView):
     context_object_name = "event"
 
     def form_valid(self, form):
+        self.object = form.save()
+        form.save_uploaded_images(self.object)
         messages.success(self.request, "Memory updated successfully.")
-        return super().form_valid(form)
+        return redirect(self.object)
 
 
 class EventDeleteView(UserEventQuerysetMixin, DeleteView):

@@ -1,15 +1,20 @@
 {% extends "base.html" %}
-
+{% load static %}
 {% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Memory | Digital Memory Timeline{% endblock %}
+{% block extra_scripts %}
+    {% if not form.instance.pk %}
+    <script defer src="{% static 'js/memory-upload.js' %}"></script>
+    {% endif %}
+{% endblock %}
 
 {% block content %}
 <section class="form-layout">
     <div>
         <p class="eyebrow">Memory editor</p>
         <h1>{% if form.instance.pk %}Refine this chapter{% else %}Add a new chapter to your timeline{% endif %}</h1>
-        <p class="lede">Capture the moment, place it in time, and attach a mood or image so the memory stays vivid.</p>
+        <p class="lede">Capture the moment, place it in time, and attach moods or multiple photos so the memory stays vivid.</p>
     </div>
-    <form method="post" enctype="multipart/form-data" class="card stack-form">
+    <form method="post" enctype="multipart/form-data" class="card stack-form" {% if not form.instance.pk %}data-upload-progress-form{% endif %}>
         {% csrf_token %}
         {% if form.non_field_errors %}
             <div class="field-error">{{ form.non_field_errors|join:", " }}</div>
@@ -22,10 +27,35 @@
                 {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
             </div>
         {% endfor %}
+        {% if form.instance.pk and form.instance.gallery_image_urls %}
+            <section class="existing-gallery">
+                <div class="section-heading">
+                    <h2>Current photos</h2>
+                </div>
+                <div class="photo-grid">
+                    {% for image_url in form.instance.gallery_image_urls %}
+                        <img src="{{ image_url }}" alt="{{ form.instance.title }}" class="gallery-thumb">
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
         <div class="form-actions">
-            <button type="submit" class="button">{% if form.instance.pk %}Save changes{% else %}Create memory{% endif %}</button>
+            <button type="submit" class="button" {% if not form.instance.pk %}data-upload-submit{% endif %}>{% if form.instance.pk %}Save changes{% else %}Create memory{% endif %}</button>
             <a class="button button-ghost" href="{% url 'timeline:event-list' %}">Cancel</a>
         </div>
+        {% if not form.instance.pk %}
+            <div class="upload-progress" data-upload-progress hidden aria-live="polite" aria-atomic="true">
+                <div class="upload-progress-head">
+                    <strong data-upload-status>Uploading photos...</strong>
+                    <span data-upload-percent>0%</span>
+                </div>
+                <div class="upload-progress-track" aria-hidden="true">
+                    <span class="upload-progress-fill" data-upload-bar></span>
+                </div>
+                <p class="field-help upload-progress-help" data-upload-message>Keep this tab open while your memory is being created.</p>
+                <p class="field-error upload-progress-error" data-upload-error hidden></p>
+            </div>
+        {% endif %}
     </form>
 </section>
 {% endblock %}

@@ -17,6 +17,7 @@
     <script defer src="{% static 'js/charts.js' %}"></script>
     <script defer src="{% static 'js/pwa.js' %}"></script>
     <script defer src="{% static 'js/profile-menu.js' %}"></script>
+    {% block extra_scripts %}{% endblock %}
 </head>
 <body>
     {% with current_url=request.resolver_match.url_name %}

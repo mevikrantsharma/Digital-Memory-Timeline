@@ -23,8 +23,15 @@
         </div>
     </section>
     <aside class="card detail-side">
-        {% if event.image_url %}
-            <img src="{{ event.image_url }}" alt="{{ event.title }}" class="detail-image">
+        {% if event.gallery_image_urls %}
+            <img src="{{ event.gallery_image_urls|first }}" alt="{{ event.title }}" class="detail-image">
+            {% if event.gallery_image_urls|length > 1 %}
+                <div class="photo-grid">
+                    {% for image_url in event.gallery_image_urls|slice:"1:" %}
+                        <img src="{{ image_url }}" alt="{{ event.title }}" class="gallery-thumb">
+                    {% endfor %}
+                </div>
+            {% endif %}
         {% else %}
             <div class="image-placeholder">
                 <strong>No image attached</strong>
